@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hemanth's Book Store - Online Book Store</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f172a;color:#fff;padding:16px}
+.container{max-width:900px;margin:auto}
+h1{text-align:center;color:#38bdf8} .sub{text-align:center;color:#94a3b8;margin:6px 0 16px;font-size:14px}
+.card{background:#1e293b;padding:18px;border-radius:14px;margin-bottom:14px}
+input,select{width:100%;padding:12px;border-radius:8px;border:none;outline:none;font-size:15px;background:#fff;color:#000;margin-top:6px}
+.row{display:flex;gap:10px}.row>div{flex:1}
+button{padding:12px 16px;background:#38bdf8;border:none;border-radius:10px;font-weight:bold;cursor:pointer;margin-top:10px}
+button.green{background:#22c55e;color:#fff} button.grey{background:#475569;color:#fff} button.red{background:#ef4444;color:#fff}
+.hidden{display:none}
+.books{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+.book{background:#0f172a;padding:14px;border-radius:10px;text-align:center}
+.book .cover{font-size:45px}
+.book b{font-size:14px} .price{color:#facc15;font-weight:bold;margin:6px 0}
+.stars{color:#facc15}
+.small{font-size:12px;color:#94a3b8;line-height:1.6;margin-top:8px}
+.cartItem{background:#334155;padding:10px;border-radius:8px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.top{display:flex;gap:8px} .top button{flex:1}
+label{display:block;margin-top:10px;color:#cbd5e1;font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+th,td{border:1px solid #475569;padding:8px;text-align:left}
+textarea{width:100%;padding:10px;border-radius:8px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>📚 Hemanth's Book Store</h1>
+<p class="sub">Online Book Store • Catalog + Cart + Payments + Reviews • Deployed on Cloud • By Hemanth</p>
+<div class="top"><button onclick="showSec('shop')">🛍️ Shop</button><button class="grey" onclick="showSec('cart')">🛒 Cart (<span id="cartCount">0</span>)</button><button class="grey" onclick="showSec('orders')">📦 My Orders</button></div>
+
+<div id="shopSec">
+<div class="card"><h3>🔍 Search & Filter Books</h3>
+<input id="search" placeholder="Search book... Ex: Atomic Habits" oninput="renderBooks()">
+<div class="row"><div><label>Category</label><select id="cat" onchange="renderBooks()"><option value="all">All Categories</option><option value="Self-Help">Self-Help</option><option value="Fiction">Fiction</option><option value="Tech">Tech / Cloud</option><option value="Biography">Biography</option></select></div>
+<div><label>Sort By</label><select id="sort" onchange="renderBooks()"><option value="pop">Most Popular</option><option value="low">Price Low to High</option><option value="high">Price High to Low</option><option value="rating">Top Rated</option></select></div></div>
+<div class="books" id="books"></div></div>
+
+<div class="card"><h3>⭐ Reviews - What Readers Say</h3><div id="reviews"></div>
+<label>Your Name</label><input id="revName" placeholder="Your Name">
+<label>Your Review</label><textarea id="revText" placeholder="Write your review..."></textarea>
+<label>Rating</label><select id="revStars"><option value="5">⭐⭐⭐⭐⭐ (5)</option><option value="4">⭐⭐⭐⭐ (4)</option><option value="3">⭐⭐⭐ (3)</option></select>
+<button class="green" onclick="addReview()">Submit Review</button></div>
+</div>
+
+<div id="cartSec" class="hidden">
+<div class="card"><h3>🛒 Your Cart</h3><div id="cartList"></div><h3 id="cartTotal" style="margin-top:12px;color:#facc15"></h3>
+<label>Your Name *</label><input id="custName" placeholder="Ex: Hemanth">
+<label>Phone (10 digits) *</label><input id="phone" placeholder="9XXXXXXXXX" maxlength="10">
+<label>Delivery Address *</label><input id="address" placeholder="Full Address, Guntur">
+<label>Payment Method</label><select id="payMethod"><option value="UPI">UPI (GPay/PhonePe)</option><option value="Card">Card</option><option value="COD">Cash on Delivery</option></select>
+<button class="green" style="width:100%" onclick="checkout()">Place Order & Pay →</button><p class="small">Demo Mode: No real money deducted. Gateway Ready: Razorpay / Stripe.</p></div>
+</div>
+
+<div id="ordersSec" class="hidden"><div class="card"><h3>📦 My Orders</h3><div id="orderList"></div><button class="grey" onclick="clearOrders()">Clear Orders</button></div></div>
+
+<div class="card"><h3>☁️ How This E-Commerce App Works</h3><p class="small" style="color:#cbd5e1">
+<b>1. Catalog:</b> Books stored in Database (In real app: MongoDB / DynamoDB)<br>
+<b>2. Cart:</b> Saved in LocalStorage - Persists even after refresh<br>
+<b>3. Payments:</b> UPI / Card / COD - Gateway Ready (Razorpay / Stripe)<br>
+<b>4. Reviews:</b> Users can rate & review - Builds trust like Amazon / Flipkart<br>
+<b>5. Cloud:</b> Frontend on GitHub Pages / AWS S3 + CloudFront, Backend on AWS Lambda, Orders in DynamoDB
+</p></div>
+</div>
+
+<script>
+let books=[
+{id:1,title:"Atomic Habits",author:"James Clear",price:299,old:499,cat:"Self-Help",rating:4.8,reviews:1240,emoji:"📗"},
+{id:2,title:"The Alchemist",author:"Paulo Coelho",price:249,old:399,cat:"Fiction",rating:4.7,reviews:980,emoji:"📕"},
+{id:3,title:"AWS Cloud Practitioner",author:"Hemanth Guides",price:499,old:899,cat:"Tech",rating:4.9,reviews:560,emoji:"☁️"},
+{id:4,title:"Rich Dad Poor Dad",author:"Robert Kiyosaki",price:279,old:450,cat:"Self-Help",rating:4.6,reviews:2100,emoji:"💰"},
+{id:5,title:"Wings of Fire",author:"APJ Abdul Kalam",price:199,old:350,cat:"Biography",rating:4.9,reviews:1800,emoji:"🚀"},
+{id:6,title:"Clean Code",author:"Robert Martin",price:599,old:999,cat:"Tech",rating:4.8,reviews:890,emoji:"💻"},
+{id:7,title:"Harry Potter",author:"J.K. Rowling",price:399,old:699,cat:"Fiction",rating:4.9,reviews:3200,emoji:"⚡"},
+{id:8,title:"Ikigai",author:"Hector Garcia",price:259,old:420,cat:"Self-Help",rating:4.7,reviews:1450,emoji:"🌸"}
+];
+let cart=JSON.parse(localStorage.getItem('hemanth_cart')||'[]');
+let userReviews=JSON.parse(localStorage.getItem('hemanth_reviews')||'[]');
+function showSec(s){
+ ['shop','cart','orders'].forEach(x=>document.getElementById(x+'Sec').classList.toggle('hidden',x!==s));
+ if(s==='cart') renderCart(); if(s==='orders') renderOrders();
+}
+function renderBooks(){
+ let q=document.getElementById('search').value.toLowerCase(), cat=document.getElementById('cat').value, sort=document.getElementById('sort').value;
+ let list=books.filter(b=>(cat==='all'||b.cat===cat)&&(b.title.toLowerCase().includes(q)||b.author.toLowerCase().includes(q)));
+ if(sort==='low') list.sort((a,b)=>a.price-b.price);
+ if(sort==='high') list.sort((a,b)=>b.price-a.price);
+ if(sort==='rating') list.sort((a,b)=>b.rating-a.rating);
+ if(sort==='pop') list.sort((a,b)=>b.reviews-a.reviews);
+ document.getElementById('books').innerHTML=list.map(b=>`
+ <div class="book"><div class="cover">${b.emoji}</div><b>${b.title}</b><br><span class="small">${b.author} • ${b.cat}</span><br><span class="stars">⭐ ${b.rating} (${b.reviews})</span><br><div class="price">₹${b.price} <s style="color:#94a3b8;font-size:12px">₹${b.old}</s></div><span style="background:#22c55e;padding:2px 8px;border-radius:10px;font-size:11px">${Math.round((1-b.price/b.old)*100)}% OFF</span><br><button class="green" onclick="addCart(${b.id})">Add to Cart 🛒</button></div>`).join('')||"<p>No books found!</p>";
+}
+function addCart(id){
+ let item=cart.find(c=>c.id===id);
+ if(item) item.qty++; else {let b=books.find(x=>x.id===id); cart.push({id:b.id,title:b.title,price:b.price,qty:1});}
+ localStorage.setItem('hemanth_cart',JSON.stringify(cart)); updateCount(); alert("Added to Cart! ✅");
+}
+function updateCount(){ document.getElementById('cartCount').innerText=cart.reduce((s,c)=>s+c.qty,0); }
+function renderCart(){
+ if(cart.length===0){document.getElementById('cartList').innerHTML="<p class='small'>Cart is empty! Add books from Shop.</p>"; document.getElementById('cartTotal').innerText=""; return;}
+ let total=0, html="";
+ cart.forEach((c,i)=>{let t=c.price*c.qty; total+=t; html+=`<div class="cartItem"><span>${c.title} - ₹${c.price} x ${c.qty} = ₹${t}</span><span><button onclick="changeQty(${i},1)">+</button> <button onclick="changeQty(${i},-1)">-</button> <button class="red" onclick="removeItem(${i})">✕</button></span></div>`});
+ let del=40, gst=Math.round(total*0.05), grand=total+gst+del;
+ document.getElementById('cartList').innerHTML=html;
+ document.getElementById('cartTotal').innerHTML=`Subtotal: ₹${total}<br>GST (5%): ₹${gst}<br>Delivery: ₹${del}<br><b>Total: ₹${grand}</b>`;
+}
+function changeQty(i,d){ cart[i].qty+=d; if(cart[i].qty<=0) cart.splice(i,1); localStorage.setItem('hemanth_cart',JSON.stringify(cart)); updateCount(); renderCart(); }
+function removeItem(i){ cart.splice(i,1); localStorage.setItem('hemanth_cart',JSON.stringify(cart)); updateCount(); renderCart(); }
+function checkout(){
+ if(cart.length===0){alert("Cart is empty!");return;}
+ let name=document.getElementById('custName').value.trim(), phone=document.getElementById('phone').value.trim(), addr=document.getElementById('address').value.trim();
+ if(!name){alert("Enter Name!");return;}
+ if(!/^[6-9]\d{9}$/.test(phone)){alert("Enter valid 10-digit phone!");return;}
+ if(!addr){alert("Enter Delivery Address!");return;}
+ let total=cart.reduce((s,c)=>s+c.price*c.qty,0); let grand=total+Math.round(total*0.05)+40;
+ let order={id:"ORD"+Math.floor(100000+Math.random()*900000), items:cart.map(c=>c.title+" x"+c.qty).join(", "), amount:grand, name, phone, address:addr, method:document.getElementById('payMethod').value, date:new Date().toLocaleString(), status:"Confirmed"};
+ let all=JSON.parse(localStorage.getItem('hemanth_orders')||'[]'); all.push(order); localStorage.setItem('hemanth_orders',JSON.stringify(all));
+ cart=[]; localStorage.setItem('hemanth_cart',JSON.stringify(cart)); updateCount();
+ alert(`✅ Order Placed!\nOrder ID: ${order.id}\nAmount: ₹${grand}\nDelivery in 3-5 days!`); showSec('orders');
+}
+function renderOrders(){
+ let all=JSON.parse(localStorage.getItem('hemanth_orders')||'[]');
+ if(all.length===0){document.getElementById('orderList').innerHTML="<p class='small'>No orders yet. Shop now!</p>";return;}
+ let h="<table><tr><th>Order ID</th><th>Items</th><th>Amount</th><th>Status</th></tr>";
+ all.forEach(o=>{h+=`<tr><td>${o.id}<br>${o.date}</td><td>${o.items}</td><td>₹${o.amount}<br>${o.method}</td><td>✅ ${o.status}</td></tr>`});
+ document.getElementById('orderList').innerHTML=h+"</table>";
+}
+function clearOrders(){localStorage.removeItem('hemanth_orders'); renderOrders();}
+function renderReviews(){
+ let defaults=[{name:"Priya",stars:5,text:"Amazing collection! Atomic Habits at best price. Delivery in 2 days!"},
+ {name:"Rahul",stars:5,text:"AWS book helped me clear Cloud Practitioner exam. Highly recommended!"},
+ {name:"Sneha",stars:4,text:"Good prices, genuine books. Packaging was excellent."}];
+ let all=[...defaults,...userReviews];
+ document.getElementById('reviews').innerHTML=all.map(r=>`<p style="background:#0f172a;padding:10px;border-radius:8px;margin-top:8px"><b>${r.name}</b> ${"⭐".repeat(r.stars)}<br><span class="small">${r.text}</span></p>`).join('');
+}
+function addReview(){
+ let n=document.getElementById('revName').value.trim(), t=document.getElementById('revText').value.trim();
+ if(!n||!t){alert("Enter Name & Review!");return;}
+ userReviews.push({name:n,text:t,stars:parseInt(document.getElementById('revStars').value)});
+ localStorage.setItem('hemanth_reviews',JSON.stringify(userReviews)); renderReviews(); alert("Review Added! Thank you! ⭐");
+}
+renderBooks(); renderReviews(); updateCount();
+</script>
+</body>
+</html>
